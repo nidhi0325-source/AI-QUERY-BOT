@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Query Solving Bot</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="chat-container">
+        <h2>🤖 AI Query Solving Bot</h2>
+        <div id="chat-box"></div>
+
+        <div id="loading" class="hidden">Bot is typing...</div>
+
+        <div class="input-area">
+            <input type="text" id="user-input" placeholder="Type your question..." />
+            <button onclick="sendMessage()">Send</button>
+            <button id="reset-btn" onclick="resetChat()">Reset</button>
+        </div>
+    </div>
+
+    <script>
+        async function sendMessage() {
+            const input = document.getElementById("user-input");
+            const message = input.value.trim();
+            if (!message) return;
+
+            const chatBox = document.getElementById("chat-box");
+            const loading = document.getElementById("loading");
+            chatBox.innerHTML += `<div class='user-msg'><b>You:</b> ${message}</div>`;
+            input.value = "";
+            loading.classList.remove("hidden");
+
+            try {
+                const response = await fetch("/ask", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message })
+                });
+
+                const data = await response.json();
+                loading.classList.add("hidden");
+
+                if (data.reply) {
+                    chatBox.innerHTML += `<div class='bot-msg'><b>Bot:</b> ${data.reply}</div>`;
+                } else {
+                    chatBox.innerHTML += `<div class='bot-msg error'><b>Error:</b> ${data.error}</div>`;
+                }
+
+                chatBox.scrollTop = chatBox.scrollHeight;
+            } catch (err) {
+                loading.classList.add("hidden");
+                chatBox.innerHTML += `<div class='bot-msg error'><b>Error:</b> Something went wrong.</div>`;
+            }
+        }
+
+        async function resetChat() {
+            const chatBox = document.getElementById("chat-box");
+            const response = await fetch("/reset", { method: "POST" });
+            const data = await response.json();
+            chatBox.innerHTML = `<div class='system-msg'>${data.message}</div>`;
+        }
+    </script>
+</body>
+</html>
